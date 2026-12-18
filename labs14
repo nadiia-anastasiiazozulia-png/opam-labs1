@@ -1,0 +1,269 @@
+using System;
+using System.Text;
+
+namespace SparePartsWarehouse
+{
+    struct SparePart
+    {
+        public int Id;
+        public string Name;
+        public string Category;
+        public double Price;
+        public int Quantity;
+    }
+
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
+
+            const int Capacity = 100;
+            SparePart[] parts = new SparePart[Capacity];
+            int count = 0;
+
+            SeedDemoData(parts, ref count);
+
+            bool running = true;
+            while (running)
+            {
+                Console.Clear();
+                Console.WriteLine("=== Склад запчастин: Структури даних (Лабораторна №14) ===");
+                Console.WriteLine("1 — Показати всі запчастини");
+                Console.WriteLine("2 — Додати нову запчастину");
+                Console.WriteLine("3 — Пошук за назвою або категорією");
+                Console.WriteLine("4 — Змінити ціну або кількість за кодом (Id)");
+                Console.WriteLine("5 — Видалити запчастину за кодом (Id)");
+                Console.WriteLine("6 — Підсумки складу (загальна вартість)");
+                Console.WriteLine("0 — Вихід");
+                Console.Write("Ваш вибір: ");
+
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        PrintAll(parts, count);
+                        Pause();
+                        break;
+
+                    case "2":
+                        AddPart(parts, ref count, Capacity);
+                        Pause();
+                        break;
+
+                    case "3":
+                        SearchParts(parts, count);
+                        Pause();
+                        break;
+
+                    case "4":
+                        EditPart(parts, count);
+                        Pause();
+                        break;
+
+                    case "5":
+                        DeletePart(parts, ref count);
+                        Pause();
+                        break;
+
+                    case "6":
+                        ShowSummary(parts, count);
+                        Pause();
+                        break;
+
+                    case "0":
+                        running = false;
+                        break;
+
+                    default:
+                        Console.WriteLine("Немає такого пункту меню.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void Pause()
+        {
+            Console.Write("\nНатисніть будь-яку клавішу...");
+            Console.ReadKey();
+        }
+
+        static void SeedDemoData(SparePart[] parts, ref int count)
+        {
+            parts[count++] = new SparePart { Id = 101, Name = "Фільтр масляний", Category = "Двигун", Price = 320.00, Quantity = 15 };
+            parts[count++] = new SparePart { Id = 102, Name = "Колодки гальмівні", Category = "Гальма", Price = 890.50, Quantity = 8 };
+            parts[count++] = new SparePart { Id = 103, Name = "Свічка запалювання", Category = "Електрика", Price = 210.00, Quantity = 30 };
+            parts[count++] = new SparePart { Id = 104, Name = "Амортизатор передній", Category = "Підвіска", Price = 1850.00, Quantity = 4 };
+        }
+
+        static void PrintAll(SparePart[] parts, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Склад порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"Код",-6} | {"Назва запчастини",-24} | {"Категорія",-14} | {"Ціна, грн",-12} | {"К-сть",-6} | {"Сума, грн",-12}");
+            Console.WriteLine(new string('-', 86));
+
+            for (int i = 0; i < count; i++)
+            {
+                double total = parts[i].Price * parts[i].Quantity;
+                Console.WriteLine($"{parts[i].Id,-6} | {parts[i].Name,-24} | {parts[i].Category,-14} | {parts[i].Price,12:F2} | {parts[i].Quantity,6} | {total,12:F2}");
+            }
+        }
+
+        static void AddPart(SparePart[] parts, ref int count, int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Помилка: склад заповнений.");
+                return;
+            }
+
+            SparePart item = new SparePart();
+            item.Id = ReadInt("Введіть числовий код (1..99999): ", 1, 99999);
+
+            for (int i = 0; i < count; i++)
+            {
+                if (parts[i].Id == item.Id)
+                {
+                    Console.WriteLine("Помилка: запчастина з таким кодом вже існує.");
+                    return;
+                }
+            }
+
+            item.Name = ReadNonEmptyString("Введіть назву запчастини: ");
+            item.Category = ReadNonEmptyString("Введіть категорію: ");
+            item.Price = ReadDouble("Введіть ціну (1..500000 грн): ", 1, 500000);
+            item.Quantity = ReadInt("Введіть кількість (0..10000 шт.): ", 0, 10000);
+
+            parts[count] = item;
+            count++;
+            Console.WriteLine("Запчастину успішно додано.");
+        }
+
+        static void SearchParts(SparePart[] parts, int count)
+        {
+            string query = ReadNonEmptyString("Введіть текст для пошуку (назва або категорія): ").ToLower();
+            bool found = false;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (parts[i].Name.ToLower().Contains(query) || parts[i].Category.ToLower().Contains(query))
+                {
+                    if (!found)
+                    {
+                        Console.WriteLine($"\n{"Код",-6} | {"Назва",-24} | {"Категорія",-14} | {"Ціна, грн",-12} | {"К-сть",-6}");
+                        Console.WriteLine(new string('-', 72));
+                        found = true;
+                    }
+                    Console.WriteLine($"{parts[i].Id,-6} | {parts[i].Name,-24} | {parts[i].Category,-14} | {parts[i].Price,12:F2} | {parts[i].Quantity,6}");
+                }
+            }
+
+            if (!found)
+                Console.WriteLine("Збігів не знайдено.");
+        }
+
+        static void EditPart(SparePart[] parts, int count)
+        {
+            int id = ReadInt("Введіть код (Id) запчастини для редагування: ", 1, 99999);
+            int idx = FindIndexById(parts, count, id);
+
+            if (idx == -1)
+            {
+                Console.WriteLine("Запчастину з таким кодом не знайдено.");
+                return;
+            }
+
+            Console.WriteLine($"Обрано: {parts[idx].Name} (Ціна: {parts[idx].Price:F2} грн, К-сть: {parts[idx].Quantity})");
+            parts[idx].Price = ReadDouble("Нова ціна (1..500000 грн): ", 1, 500000);
+            parts[idx].Quantity = ReadInt("Нова кількість (0..10000 шт.): ", 0, 10000);
+            Console.WriteLine("Дані оновлено.");
+        }
+
+        static void DeletePart(SparePart[] parts, ref int count)
+        {
+            int id = ReadInt("Введіть код (Id) запчастини для видалення: ", 1, 99999);
+            int idx = FindIndexById(parts, count, id);
+
+            if (idx == -1)
+            {
+                Console.WriteLine("Запчастину з таким кодом не знайдено.");
+                return;
+            }
+
+            for (int i = idx; i < count - 1; i++)
+            {
+                parts[i] = parts[i + 1];
+            }
+            parts[count - 1] = default;
+            count--;
+            Console.WriteLine("Запис видалено.");
+        }
+
+        static void ShowSummary(SparePart[] parts, int count)
+        {
+            int totalUnits = 0;
+            double totalMoney = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                totalUnits += parts[i].Quantity;
+                totalMoney += parts[i].Price * parts[i].Quantity;
+            }
+
+            Console.WriteLine($"Найменувань на складі: {count}");
+            Console.WriteLine($"Загальна кількість:    {totalUnits} шт.");
+            Console.WriteLine($"Загальна вартість:     {totalMoney:F2} грн");
+        }
+
+        static int FindIndexById(SparePart[] parts, int count, int id)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                if (parts[i].Id == id) return i;
+            }
+            return -1;
+        }
+
+        static string ReadNonEmptyString(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string text = (Console.ReadLine() ?? "").Trim();
+                if (text.Length > 0) return text;
+                Console.WriteLine("Помилка: рядок не може бути порожнім.");
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (int.TryParse(Console.ReadLine(), out int val) && val >= min && val <= max)
+                    return val;
+                Console.WriteLine($"Помилка: введіть ціле число від {min} до {max}.");
+            }
+        }
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (double.TryParse(Console.ReadLine(), out double val) && val >= min && val <= max)
+                    return val;
+                Console.WriteLine($"Помилка: введіть число від {min} до {max}.");
+            }
+        }
+    }
+}
