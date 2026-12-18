@@ -1,0 +1,237 @@
+﻿using System;
+using System.Globalization;
+using System.Text;
+
+namespace Lab06
+{
+    internal class Program
+    {
+        const int Capacity = 100;
+        static int[] ids = new int[Capacity];
+        static string[] articles = new string[Capacity];
+        static string[] names = new string[Capacity];
+        static string[] categories = new string[Capacity];
+        static int[] quantities = new int[Capacity];
+        static int[] minStocks = new int[Capacity];
+        static double[] prices = new double[Capacity];
+        static string[] shelves = new string[Capacity];
+        static int count = 0;
+        static int nextId = 1;
+
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            CultureInfo.CurrentCulture = new CultureInfo("uk-UA");
+            SeedDemo();
+
+            bool running = true;
+            while (running)
+            {
+                Console.WriteLine("=== Склад запчастин ===");
+                Console.WriteLine("1 — додати деталь");
+                Console.WriteLine("2 — показати всі деталі");
+                Console.WriteLine("3 — знайти деталь за номером");
+                Console.WriteLine("4 — видалити деталь за номером");
+                Console.WriteLine("0 — вихід");
+                Console.Write("Ваш вибір: ");
+                string choice = Console.ReadLine() ?? "";
+                switch (choice)
+                {
+                    case "1":
+                        AddPart();
+                        break;
+                    case "2":
+                        ShowAll();
+                        break;
+                    case "3":
+                        FindById();
+                        break;
+                    case "4":
+                        DeleteById();
+                        break;
+                    case "0":
+                        running = false;
+                        Console.WriteLine("Роботу завершено.");
+                        break;
+                    default:
+                        Console.WriteLine("Немає такого пункту.");
+                        break;
+                }
+                Console.WriteLine();
+            }
+        }
+
+        static void SeedDemo()
+        {
+            AddRaw("FLT-001", "Фільтр масляний", "Фільтри", 12, 5, 320.00, "A-12");
+            AddRaw("BRK-210", "Колодки гальмівні", "Гальма", 4, 8, 1450.50, "B-03");
+            AddRaw("BLT-044", "Ремінь ГРМ", "Двигун", 7, 3, 890.00, "C-07");
+        }
+
+        static void AddRaw(string article, string name, string category, int qty, int min, double price, string shelf)
+        {
+            if (count == Capacity) return;
+            ids[count] = nextId;
+            articles[count] = article;
+            names[count] = name;
+            categories[count] = category;
+            quantities[count] = qty;
+            minStocks[count] = min;
+            prices[count] = price;
+            shelves[count] = shelf;
+            count++;
+            nextId++;
+        }
+
+        static void AddPart()
+        {
+            if (count == Capacity)
+            {
+                Console.WriteLine("Сховище заповнене.");
+                return;
+            }
+            Console.WriteLine("--- Нова деталь ---");
+            string article = ReadText("Артикул: ");
+            if (article.Length == 0) return;
+            string name = ReadText("Найменування: ");
+            if (name.Length == 0) return;
+            string category = ReadText("Категорія: ");
+            if (category.Length == 0) return;
+            Console.Write("Кількість на складі: ");
+            if (!int.TryParse(Console.ReadLine(), out int qty) || qty < 0)
+            {
+                Console.WriteLine("Некоректна кількість.");
+                return;
+            }
+            Console.Write("Мінімальний залишок: ");
+            if (!int.TryParse(Console.ReadLine(), out int min) || min < 0)
+            {
+                Console.WriteLine("Некоректний мінімум.");
+                return;
+            }
+            Console.Write("Ціна, грн: ");
+            if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double price) || price < 0)
+            {
+                Console.WriteLine("Некоректна ціна.");
+                return;
+            }
+            string shelf = ReadText("Полиця: ");
+            if (shelf.Length == 0) return;
+
+            ids[count] = nextId;
+            articles[count] = article;
+            names[count] = name;
+            categories[count] = category;
+            quantities[count] = qty;
+            minStocks[count] = min;
+            prices[count] = price;
+            shelves[count] = shelf;
+            count++;
+            nextId++;
+            Console.WriteLine($"Додано деталь №{ids[count - 1]}. Зайнято комірок: {count} зі {Capacity}.");
+        }
+
+        static void ShowAll()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+            Console.WriteLine($"{"№",4} {"Артикул",-10} {"Назва",-22} {"Категорія",-12} {"К-сть",6} {"Мін.",5} {"Ціна",10} {"Полиця",8}");
+            int low = 0;
+            double sum = 0;
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{ids[i],4} {articles[i],-10} {names[i],-22} {categories[i],-12} {quantities[i],6} {minStocks[i],5} {prices[i],10:F2} {shelves[i],8}");
+                sum += prices[i] * quantities[i];
+                if (quantities[i] < minStocks[i]) low++;
+            }
+            Console.WriteLine($"Усього позицій: {count}. Вартість складу: {sum:F2} грн. Нижче мінімуму: {low}.");
+        }
+
+        static void FindById()
+        {
+            Console.Write("Номер деталі для пошуку: ");
+            if (!int.TryParse(Console.ReadLine(), out int id))
+            {
+                Console.WriteLine("Потрібне ціле число.");
+                return;
+            }
+            int index = -1;
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (index == -1)
+            {
+                Console.WriteLine($"Деталі №{id} немає.");
+                return;
+            }
+            Console.WriteLine($"Знайдено в позиції {index}:");
+            Console.WriteLine($"   артикул: {articles[index]}");
+            Console.WriteLine($"   назва:   {names[index]}");
+            Console.WriteLine($"   категорія: {categories[index]}");
+            Console.WriteLine($"   кількість: {quantities[index]} (мін. {minStocks[index]})");
+            Console.WriteLine($"   ціна: {prices[index]:F2} грн, полиця {shelves[index]}");
+        }
+
+        static void DeleteById()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+            Console.Write("Номер деталі для видалення: ");
+            if (!int.TryParse(Console.ReadLine(), out int id))
+            {
+                Console.WriteLine("Потрібне ціле число.");
+                return;
+            }
+            int index = -1;
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] == id)
+                {
+                    index = i;
+                    break;
+                }
+            }
+            if (index == -1)
+            {
+                Console.WriteLine($"Деталі №{id} у списку немає.");
+                return;
+            }
+            Console.WriteLine($"Видалено деталь №{id} ({names[index]}, {articles[index]}).");
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                articles[i] = articles[i + 1];
+                names[i] = names[i + 1];
+                categories[i] = categories[i + 1];
+                quantities[i] = quantities[i + 1];
+                minStocks[i] = minStocks[i + 1];
+                prices[i] = prices[i + 1];
+                shelves[i] = shelves[i + 1];
+            }
+            count--;
+            Console.WriteLine($"Зайнято комірок: {count} зі {Capacity}.");
+        }
+
+        static string ReadText(string prompt)
+        {
+            Console.Write(prompt);
+            string value = (Console.ReadLine() ?? "").Trim();
+            if (value.Length == 0)
+            {
+                Console.WriteLine("Порожній рядок не приймається.");
+            }
+            return value;
+        }
+    }
+}
