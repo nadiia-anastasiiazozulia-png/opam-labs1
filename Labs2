@@ -1,0 +1,90 @@
+﻿using System;
+using System.Globalization;
+using System.Text;
+
+namespace Lab02
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            CultureInfo.CurrentCulture = new CultureInfo("uk-UA");
+
+            const decimal DefaultPricePerTon = 4_500.00m;
+            const int KgInCentner = 100;
+            const int CentnersInTon = 10;
+
+            string cropName = "Пшениця озима";
+            double fieldAreaHa = 12.5;
+            double yieldCPerHa = 48.6;
+            decimal costPerHa = 18_200.50m;
+            double humidityPercent = 14.2;
+            bool isIrrigated = true;
+            char qualityClass = 'A';
+            var season = "урожай 2026";
+            short harvestYear = 2026;
+
+            Console.WriteLine($"{"Змінна",-18} {"Тип .NET",-10} {"Байтів",8}  Значення");
+            Console.WriteLine(new string('-', 62));
+            Console.WriteLine($"{"fieldAreaHa",-18} {fieldAreaHa.GetType().Name,-10} {sizeof(double),8}  {fieldAreaHa}");
+            Console.WriteLine($"{"yieldCPerHa",-18} {yieldCPerHa.GetType().Name,-10} {sizeof(double),8}  {yieldCPerHa}");
+            Console.WriteLine($"{"costPerHa",-18} {costPerHa.GetType().Name,-10} {sizeof(decimal),8}  {costPerHa}");
+            Console.WriteLine($"{"humidityPercent",-18} {humidityPercent.GetType().Name,-10} {sizeof(double),8}  {humidityPercent}");
+            Console.WriteLine($"{"isIrrigated",-18} {isIrrigated.GetType().Name,-10} {sizeof(bool),8}  {isIrrigated}");
+            Console.WriteLine($"{"qualityClass",-18} {qualityClass.GetType().Name,-10} {sizeof(char),8}  {qualityClass}");
+            Console.WriteLine($"{"harvestYear",-18} {harvestYear.GetType().Name,-10} {sizeof(short),8}  {harvestYear}");
+            Console.WriteLine($"{"season",-18} {season.GetType().Name,-10} {"змінний",8}  {season}");
+            Console.WriteLine();
+
+            Console.WriteLine($"int:    {int.MinValue} … {int.MaxValue}");
+            Console.WriteLine($"short:  {short.MinValue} … {short.MaxValue}");
+            Console.WriteLine($"double: {double.MinValue} … {double.MaxValue}");
+            Console.WriteLine($"decimal:{decimal.MinValue} … {decimal.MaxValue}");
+            Console.WriteLine($"default(int)={default(int)}, default(bool)={default(bool)}, default(double)={default(double)}, default(char)='{default(char)}'");
+            Console.WriteLine();
+
+            Console.Write($"Ціна за тонну, грн (за замовчуванням {DefaultPricePerTon}): ");
+            string? priceInput = Console.ReadLine();
+            bool parsed = decimal.TryParse(priceInput, NumberStyles.Number, CultureInfo.CurrentCulture, out decimal pricePerTon);
+            if (!parsed)
+            {
+                parsed = decimal.TryParse(priceInput, NumberStyles.Number, CultureInfo.InvariantCulture, out pricePerTon);
+            }
+            Console.WriteLine($"Розпізнано ввід: {parsed}. Використано ціну: {pricePerTon:F2} грн/т");
+            Console.WriteLine();
+
+            double grossCentners = fieldAreaHa * yieldCPerHa;
+            decimal grossAsDecimal = (decimal)grossCentners;
+            double tons = grossCentners / CentnersInTon;
+            decimal revenue = (decimal)tons * pricePerTon;
+            decimal totalCost = costPerHa * (decimal)fieldAreaHa;
+            decimal profit = revenue - totalCost;
+
+            int tonsTruncated = (int)tons;
+            int tonsRounded = Convert.ToInt32(tons);
+
+            Console.WriteLine($"Валовий збір: {grossCentners:F2} ц = {tons:F4} т ({tons.GetType().Name})");
+            Console.WriteLine($"неявно в decimal: {grossAsDecimal} ({grossAsDecimal.GetType().Name})");
+            Console.WriteLine($"Тонни через (int): {tonsTruncated} (відкинуто); через Convert: {tonsRounded} (округлено)");
+            Console.WriteLine();
+
+            int overflowSource = 400;
+            byte overflowByte = (byte)overflowSource;
+            Console.WriteLine($"Спроба покласти {overflowSource} у byte: {overflowByte}  (втрата даних!)");
+            // byte checkedByte = checked((byte)overflowSource);
+
+            Console.WriteLine();
+            Console.WriteLine("=== ЗВІТ ПРО УРОЖАЙ ===");
+            Console.WriteLine($"Культура:     {cropName}, клас {qualityClass}");
+            Console.WriteLine($"Сезон:        {season} ({harvestYear:D5})");
+            Console.WriteLine($"Площа:        {fieldAreaHa:F2} га, зрошення: {isIrrigated}");
+            Console.WriteLine($"Урожайність:  {yieldCPerHa:N0} ц/га, вологість {humidityPercent / 100.0:P1}");
+            Console.WriteLine($"Валовий збір: {tons:N0} т ({grossCentners:F2} ц, {grossCentners * KgInCentner:N0} кг)");
+            Console.WriteLine($"Ціна:         {pricePerTon:C}");
+            Console.WriteLine($"Виторг:       {revenue:C}");
+            Console.WriteLine($"Витрати:      {totalCost:C}");
+            Console.WriteLine($"Прибуток:     {profit:C}");
+        }
+    }
+}
