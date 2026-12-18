@@ -1,0 +1,127 @@
+﻿using System;
+using System.Text;
+
+namespace Lab05
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+
+            Console.Write("Введіть натуральне число: ");
+            if (!int.TryParse(Console.ReadLine(), out int n) || n < 1)
+            {
+                Console.WriteLine("Помилка: потрібне натуральне число (ціле ≥ 1).");
+                return;
+            }
+
+            CheckPrimeFor(n);
+            CheckPrimeWhile(n);
+
+            Console.Write("Сторона квадрата n (3–20): ");
+            if (!int.TryParse(Console.ReadLine(), out int size) || size < 3 || size > 20)
+            {
+                Console.WriteLine("Помилка: n має бути від 3 до 20.");
+                return;
+            }
+            DrawSquare(size);
+        }
+
+        static void CheckPrimeFor(int n)
+        {
+            Console.WriteLine("--- Перевірка циклом for ---");
+            if (n == 1)
+            {
+                Console.WriteLine("1 не є простим (тіло основного перебору не виконується).");
+                return;
+            }
+
+            int checks = 0;
+            int firstDivisor = 0;
+            bool isPrime = true;
+            int limit = (int)Math.Sqrt(n);
+            for (int d = 2; d <= limit; d++)
+            {
+                checks++;
+                if (n % d == 0)
+                {
+                    isPrime = false;
+                    firstDivisor = d;
+                    break;
+                }
+            }
+
+            if (isPrime)
+            {
+                Console.WriteLine($"{n} — просте число. Перевірено дільників: {checks}. Першого дільника немає.");
+            }
+            else
+            {
+                Console.WriteLine($"{n} — складене. Перевірено дільників: {checks}. Перший дільник: {firstDivisor}.");
+            }
+        }
+
+        static void CheckPrimeWhile(int n)
+        {
+            Console.WriteLine("--- Та сама перевірка циклом while ---");
+            if (n == 1)
+            {
+                Console.WriteLine("1 не є простим.");
+                return;
+            }
+
+            int checks = 0;
+            int firstDivisor = 0;
+            bool isPrime = true;
+            int d = 2;
+            int limit = (int)Math.Sqrt(n);
+            while (d <= limit)
+            {
+                checks++;
+                if (n % d == 0)
+                {
+                    isPrime = false;
+                    firstDivisor = d;
+                    break;
+                }
+                d++;
+            }
+
+            if (isPrime)
+            {
+                Console.WriteLine($"{n} — просте. Перевірок: {checks}.");
+            }
+            else
+            {
+                Console.WriteLine($"{n} — складене, перший дільник {firstDivisor}, перевірок: {checks}.");
+            }
+        }
+
+        static void DrawSquare(int n)
+        {
+            Console.WriteLine($"--- Квадрат зі стороною {n} ---");
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = 0; j < n; j++)
+                {
+                    char symbol;
+                    if (i == j || i + j == n - 1)
+                    {
+                        symbol = '#';
+                    }
+                    else if (i == 0 || i == n - 1 || j == 0 || j == n - 1)
+                    {
+                        symbol = '*';
+                    }
+                    else
+                    {
+                        symbol = ' ';
+                    }
+                    Console.Write(symbol);
+                }
+                Console.WriteLine();
+            }
+        }
+    }
+}
