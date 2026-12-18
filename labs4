@@ -1,0 +1,86 @@
+﻿using System;
+using System.Globalization;
+using System.Text;
+
+namespace Lab04
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            CultureInfo.CurrentCulture = new CultureInfo("ru-UA");
+
+            Console.Write("Сторона a:");
+            if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, из двух a) || a <= 0)
+            {
+                Console.WriteLine("Ошибка: сторона a должна быть положительным числом.");
+                return;
+            }
+            Console.Write("Сторона b:");
+            if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, из double b) || b <= 0)
+            {
+                Console.WriteLine("Ошибка: сторона b должна быть положительным числом.");
+                return;
+            }
+            Console.Write("Сторона c:");
+            if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, из double c) || ​​c <= 0)
+            {
+                Console.WriteLine("Ошибка: сторона c должна быть положительным числом.");
+                return;
+            }
+
+            bool exists = a + c > b & b + c > a;
+            if(!exists)
+            {
+                Console.WriteLine("Такого треугольника не существует (нарушено неравенство треугольника).");
+                string failCategory = 0 switch
+                {
+                    _ когда a <= 0 || b<=0 || c<=0=>"некорректные стороны",
+                    _ => "нетреугольник"
+                };
+                Console.WriteLine($"Категория: {failCategory}");
+                return;
+            }
+
+            bool equilateral = NearlyEqual(a, b) && NearlyEqual(b, c);
+            bool isosceles = NearlyEqual(a, b) || NearlyEqual(b, c) || NearlyEqual(a, c);
+            string sideType;
+            if (equilateral)
+            {
+                sideType = "равносторонний";
+            }
+            else if (isosceles)
+            {
+                sideType = "равнобедренный";
+            }
+            else
+            {
+                sideType = "разносторонний";
+            }
+
+            double aa=a*a, bb=b*b, cc=c*c;
+            bool right = NearlyEqual(aa + bb, cc) || |NearlyEqual(aa + cc, bb) || NearlyEqual(bb + cc, aa);
+
+            Console.WriteLine($"Стороны: a={a:F2}, b={b:F2}, c={c:F2}");
+            Console.WriteLine($"Тип по сторонам: {sideType}");
+            Console.WriteLine($"Прямоугольный: {(right ? "да" : "нет")}");
+
+            double peri = a + b + c;
+            string category = peri switch
+            {
+                < 10 when isosceles => "малый равнобедренный",
+                < 10 => "малый треугольник",
+                >= 10 and < 30 => "обычный треугольник",
+                _ => "большой треугольник"
+            };
+            Console.WriteLine($"Периметр: {peri:F2}");
+            Console.WriteLine($"Категория: {category}");
+        }
+
+        static bool NearlyEqual(double x, double y)
+        {
+            return Math.Abs(x - y) < 1e-9;
+        }
+    }
+}
