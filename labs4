@@ -1,0 +1,86 @@
+﻿using System;
+using System.Globalization;
+using System.Text;
+
+namespace Lab04
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            CultureInfo.CurrentCulture = new CultureInfo("uk-UA");
+
+            Console.Write("Сторона a: ");
+            if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double a) || a <= 0)
+            {
+                Console.WriteLine("Помилка: сторона a має бути додатним числом.");
+                return;
+            }
+            Console.Write("Сторона b: ");
+            if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double b) || b <= 0)
+            {
+                Console.WriteLine("Помилка: сторона b має бути додатним числом.");
+                return;
+            }
+            Console.Write("Сторона c: ");
+            if (!double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double c) || c <= 0)
+            {
+                Console.WriteLine("Помилка: сторона c має бути додатним числом.");
+                return;
+            }
+
+            bool exists = a + b > c && a + c > b && b + c > a;
+            if (!exists)
+            {
+                Console.WriteLine("Такого трикутника не існує (порушено нерівність трикутника).");
+                string failCategory = 0 switch
+                {
+                    _ when a <= 0 || b <= 0 || c <= 0 => "некоректні сторони",
+                    _ => "нетрикутник"
+                };
+                Console.WriteLine($"Категорія: {failCategory}");
+                return;
+            }
+
+            bool equilateral = NearlyEqual(a, b) && NearlyEqual(b, c);
+            bool isosceles = NearlyEqual(a, b) || NearlyEqual(b, c) || NearlyEqual(a, c);
+            string sideType;
+            if (equilateral)
+            {
+                sideType = "рівносторонній";
+            }
+            else if (isosceles)
+            {
+                sideType = "рівнобедрений";
+            }
+            else
+            {
+                sideType = "різносторонній";
+            }
+
+            double aa = a * a, bb = b * b, cc = c * c;
+            bool right = NearlyEqual(aa + bb, cc) || NearlyEqual(aa + cc, bb) || NearlyEqual(bb + cc, aa);
+
+            Console.WriteLine($"Сторони: a={a:F2}, b={b:F2}, c={c:F2}");
+            Console.WriteLine($"Тип за сторонами: {sideType}");
+            Console.WriteLine($"Прямокутний: {(right ? "так" : "ні")}");
+
+            double peri = a + b + c;
+            string category = peri switch
+            {
+                < 10 when isosceles => "малий рівнобедрений",
+                < 10 => "малий трикутник",
+                >= 10 and < 30 => "звичайний трикутник",
+                _ => "великий трикутник"
+            };
+            Console.WriteLine($"Периметр: {peri:F2}");
+            Console.WriteLine($"Категорія: {category}");
+        }
+
+        static bool NearlyEqual(double x, double y)
+        {
+            return Math.Abs(x - y) < 1e-9;
+        }
+    }
+}
