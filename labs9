@@ -1,0 +1,263 @@
+using System;
+using System.Text;
+
+namespace SparePartsWarehouse
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+
+            const int Capacity = 100;
+            double[] partPrices = new double[Capacity];
+            int count = 0;
+
+            bool running = true;
+            while (running)
+            {
+                ShowMenu();
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        double newPrice = ReadDouble("Введіть ціну запчастини (1..500000 грн): ", 1, 500000);
+                        AddValue(partPrices, ref count, newPrice, Capacity);
+                        Console.WriteLine($"Поточна кількість записів у Main: {count}");
+                        Pause();
+                        break;
+
+                    case "2":
+                        PrintTable(partPrices, count);
+                        Pause();
+                        break;
+
+                    case "3":
+                        if (count == 0)
+                        {
+                            Console.WriteLine("Масив порожній. Немає даних для видалення.");
+                        }
+                        else
+                        {
+                            PrintTable(partPrices, count);
+                            int num = ReadInt($"Введіть номер рядка для видалення (1..{count}): ", 1, count);
+                            RemoveAt(partPrices, ref count, num - 1);
+                        }
+                        Pause();
+                        break;
+
+                    case "4":
+                        ShowStatisticsReport(partPrices, count);
+                        Pause();
+                        break;
+
+                    case "5":
+                        RunValueVsReferenceDemo();
+                        Pause();
+                        break;
+
+                    case "0":
+                        running = false;
+                        break;
+
+                    default:
+                        Console.WriteLine("Немає такого пункту меню.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void ShowMenu()
+        {
+            Console.Clear();
+            Console.WriteLine("=== Склад запчастин: Ціни (Лабораторна №9) ===");
+            Console.WriteLine("1 — Додати ціну запчастини");
+            Console.WriteLine("2 — Показати таблицю цін");
+            Console.WriteLine("3 — Видалити ціну за номером");
+            Console.WriteLine("4 — Показати статистику (сума, середня, максимум)");
+            Console.WriteLine("5 — Дослід: значимий тип проти масиву (Рівень А, п.4)");
+            Console.WriteLine("0 — Вихід");
+            Console.Write("Ваш вибір: ");
+        }
+
+        static void Pause()
+        {
+            Console.WriteLine();
+            Console.Write("Натисніть будь-яку клавішу...");
+            Console.ReadKey();
+        }
+
+        // Рівень А (п. 1): Додавання елемента з передачею лічильника через ref
+        static void AddValue(double[] values, ref int count, double newValue, int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Помилка: склад заповнений, місця більше немає.");
+                return;
+            }
+
+            values[count] = newValue;
+            count++;
+            Console.WriteLine("Значення успішно додано.");
+        }
+
+        // Рівень А (п. 2): Виведення вмісту масиву таблицею з номерами
+        static void PrintTable(double[] values, int count)
+        {
+            if (count <= 0)
+            {
+                Console.WriteLine("Список цін порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",-5} | {"Ціна запчастини, грн",-22}");
+            Console.WriteLine(new string('-', 30));
+
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{i + 1,-5} | {values[i],-22:F2}");
+            }
+        }
+
+        // Рівень А (п. 3): Пошук максимального значення та його номера через out
+        static bool FindMax(double[] values, int count, out double maxValue, out int maxNumber)
+        {
+            if (count <= 0)
+            {
+                maxValue = 0;
+                maxNumber = -1;
+                return false;
+            }
+
+            maxValue = values[0];
+            maxNumber = 1;
+
+            for (int i = 1; i < count; i++)
+            {
+                if (values[i] > maxValue)
+                {
+                    maxValue = values[i];
+                    maxNumber = i + 1;
+                }
+            }
+
+            return true;
+        }
+
+        static void CalculateStats(double[] values, int count, out double sum, out double average)
+        {
+            sum = 0;
+            for (int i = 0; i < count; i++)
+            {
+                sum += values[i];
+            }
+            average = count > 0 ? sum / count : 0;
+        }
+
+        static void ShowStatisticsReport(double[] values, int count)
+        {
+            if (!FindMax(values, count, out double maxPrice, out int maxNum))
+            {
+                Console.WriteLine("Масив порожній — статистику неможливо порахувати.");
+                return;
+            }
+
+            CalculateStats(values, count, out double totalSum, out double avgPrice);
+
+            Console.WriteLine("=== Статистика цін на складі ===");
+            Console.WriteLine($"Кількість позицій:   {count}");
+            Console.WriteLine($"Загальна вартість:   {totalSum:F2} грн");
+            Console.WriteLine($"Середня ціна:        {avgPrice:F2} грн");
+            Console.WriteLine($"Найдорожча позиція:  {maxPrice:F2} грн (рядок №{maxNum})");
+        }
+
+        // Рівень Б: Видалення елемента за індексом зі зсувом вліво
+        static void RemoveAt(double[] values, ref int count, int index)
+        {
+            if (index < 0 || index >= count)
+            {
+                Console.WriteLine("Помилка: неправильний номер елемента.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                values[i] = values[i + 1];
+            }
+
+            values[count - 1] = 0;
+            count--;
+            Console.WriteLine("Запис успішно видалено.");
+        }
+
+        // Рівень А (п. 4): Доведення різниці між значимим і посилальним типом
+        static void RunValueVsReferenceDemo()
+        {
+            int singleValue = 100;
+            int[] arrayValues = { 100, 200, 300 };
+
+            Console.WriteLine("--- До виклику методів ---");
+            Console.WriteLine($"Змінна int: {singleValue}");
+            Console.WriteLine($"Перший елемент масиву int[]: {arrayValues[0]}");
+
+            TryModifyInt(singleValue);
+            ModifyArrayElement(arrayValues);
+
+            Console.WriteLine("\n--- Після виклику методів ---");
+            Console.WriteLine($"Змінна int (без ref): {singleValue} -> НЕ змінилася (передалася копія)");
+            Console.WriteLine($"Перший елемент масиву int[]: {arrayValues[0]} -> ЗМІНИВСЯ (передалося посилання)");
+        }
+
+        static void TryModifyInt(int number)
+        {
+            number = 999;
+        }
+
+        static void ModifyArrayElement(int[] numbers)
+        {
+            numbers[0] = 999;
+        }
+
+        // Валідація введення (вводиться в Main або викликається з Main)
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (!double.TryParse(Console.ReadLine(), out double value))
+                {
+                    Console.WriteLine("Помилка: введіть коректне число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: значення має бути від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (!int.TryParse(Console.ReadLine(), out int value))
+                {
+                    Console.WriteLine("Помилка: введіть ціле число.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: значення має бути від {min} до {max}.");
+                    continue;
+                }
+                return value;
+            }
+        }
+    }
+}
