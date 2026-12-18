@@ -1,0 +1,204 @@
+using System;
+using System.Globalization;
+using System.Text;
+
+namespace SparePartsWarehouse
+{
+    internal class Program
+    {
+        const int Capacity = 100;
+
+        // Головна сутність: Запчастина (Part)
+        static int[] ids = new int[Capacity];
+        static string[] names = new string[Capacity];
+        static string[] articles = new string[Capacity];
+        static DateTime[] arrivalDates = new DateTime[Capacity];
+        static double[] prices = new double[Capacity];
+        static int[] quantities = new int[Capacity];
+        static int[] categoryIds = new int[Capacity];
+
+        static int count = 0;
+        static int nextId = 1;
+
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
+
+            bool running = true;
+            while (running)
+            {
+                ShowMenu();
+                string choice = Console.ReadLine()?.Trim().ToUpper() ?? "";
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1": ShowAllRecords(); Pause(); break;
+                    case "2": AddRecord(); Pause(); break;
+                    case "S": SeedDemoData(); Pause(); break;
+                    case "0": running = false; break;
+                    default: Console.WriteLine("Немає такого пункту меню."); Pause(); break;
+                }
+            }
+        }
+
+        static void ShowMenu()
+        {
+            Console.Clear();
+            Console.WriteLine("--- Склад запчастин (Лабораторна №10) ---");
+            Console.WriteLine("1 - показати всі записи");
+            Console.WriteLine("2 - додати запис");
+            Console.WriteLine("S - заповнити демо-даними");
+            Console.WriteLine("0 - вихід");
+            Console.Write("Ваш вибір: ");
+        }
+
+        static void Pause()
+        {
+            Console.Write("\nНатисніть будь-яку клавішу...");
+            Console.ReadKey();
+        }
+
+        // Рівень А (п. 2): Додавання запису з перевіркою полів
+        static void AddRecord()
+        {
+            if (count == Capacity)
+            {
+                Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
+                return;
+            }
+
+            string name = ReadText("Назва запчастини: ");
+            string article = ReadText("Артикул: ");
+            DateTime date = ReadDate("Дата надходження (дд.мм.рррр): ");
+            double price = ReadDouble("Ціна за одиницю (грн): ", 0.01, 1000000);
+            int qty = ReadInt("Кількість на складі (шт.): ", 0, 100000);
+            int catId = ReadInt("Код категорії (1-10): ", 1, 10);
+
+            ids[count] = nextId;
+            names[count] = name;
+            articles[count] = article;
+            arrivalDates[count] = date;
+            prices[count] = price;
+            quantities[count] = qty;
+            categoryIds[count] = catId;
+
+            count++;
+            nextId++;
+
+            Console.WriteLine($"Додано запчастину №{ids[count - 1]}.");
+        }
+
+        // Рівень А (п. 3) + Рівень Б: Виведення таблицею та підсумкова величина
+        static void ShowAllRecords()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",4} {"Назва",-24} {"Артикул",-12} {"Дата",11} {"Ціна, грн",11} {"К-сть",7} {"Кат.",5}");
+            Console.WriteLine(new string('-', 79));
+
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{ids[i],4} {names[i],-24} {articles[i],-12} {arrivalDates[i]:dd.MM.yyyy} {prices[i],11:F2} {quantities[i],7} {categoryIds[i],5}");
+            }
+
+            double totalWarehouseValue = CalculateTotalStockValue(prices, quantities, count);
+            Console.WriteLine($"\nЗаписів: {count}. Загальна вартість складу: {totalWarehouseValue:F2} грн.");
+        }
+
+        // Рівень Б: Окремий метод підрахунку підсумкової величини
+        static double CalculateTotalStockValue(double[] itemPrices, int[] itemQuantities, int currentCount)
+        {
+            if (currentCount == 0) return 0;
+
+            double sum = 0;
+            for (int i = 0; i < currentCount; i++)
+            {
+                sum += itemPrices[i] * itemQuantities[i];
+            }
+            return sum;
+        }
+
+        // Рівень А (п. 4): Заповнення 6 готовими записами
+        static void SeedDemoData()
+        {
+            count = 0;
+            nextId = 1;
+
+            string[] demoNames = { "Фільтр масляний", "Гальмівні колодки", "Свічка запалювання", "Ремінь ГРМ", "Амортизатор передній", "Акумулятор 60Ah" };
+            string[] demoArticles = { "OIL-101", "BRK-204", "SPK-309", "BLT-412", "SHK-515", "BAT-600" };
+            DateTime[] demoDates = {
+                new DateTime(2026, 9, 10), new DateTime(2026, 9, 15),
+                new DateTime(2026, 10, 2), new DateTime(2026, 10, 18),
+                new DateTime(2026, 11, 5), new DateTime(2026, 12, 1)
+            };
+            double[] demoPrices = { 350.00, 1450.50, 280.00, 1890.00, 2650.00, 3400.00 };
+            int[] demoQty = { 15, 8, 40, 5, 4, 6 };
+            int[] demoCats = { 1, 2, 3, 1, 4, 3 };
+
+            for (int i = 0; i < demoNames.Length && count < Capacity; i++)
+            {
+                ids[count] = nextId++;
+                names[count] = demoNames[i];
+                articles[count] = demoArticles[i];
+                arrivalDates[count] = demoDates[i];
+                prices[count] = demoPrices[i];
+                quantities[count] = demoQty[i];
+                categoryIds[count] = demoCats[i];
+                count++;
+            }
+
+            Console.WriteLine($"Демо: додано {count} запчастин.");
+        }
+
+        static string ReadText(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine()?.Trim() ?? "";
+                if (input.Length > 0) return input;
+                Console.WriteLine("Поле не може бути порожнім.");
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (int.TryParse(Console.ReadLine(), out int val) && val >= min && val <= max)
+                    return val;
+                Console.WriteLine($"Потрібне ціле число від {min} до {max}.");
+            }
+        }
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string raw = (Console.ReadLine() ?? "").Replace(',', '.');
+                if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double val) && val >= min && val <= max)
+                    return val;
+                Console.WriteLine($"Потрібне число від {min} до {max}.");
+            }
+        }
+
+        static DateTime ReadDate(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (DateTime.TryParseExact(Console.ReadLine()?.Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt))
+                    return dt;
+                Console.WriteLine("Введіть дату у форматі дд.мм.рррр (наприклад, 18.12.2026).");
+            }
+        }
+    }
+}
