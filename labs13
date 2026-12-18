@@ -1,0 +1,194 @@
+using System;
+using System.Text;
+
+namespace SparePartsWarehouse
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
+
+            bool running = true;
+            while (running)
+            {
+                Console.Clear();
+                Console.WriteLine("=== Склад запчастин: Обробка рядків і символів (Лабораторна №13) ===");
+                Console.WriteLine("1 — Нормалізація назви запчастини (пробіли та регістр)");
+                Console.WriteLine("2 — Перевірка артикулу та аналіз символів (char)");
+                Console.WriteLine("3 — Розбір рядка накладної (Split) та підрахунок суми");
+                Console.WriteLine("4 — Таблиця кодів символів Unicode для тексту");
+                Console.WriteLine("5 — Складання текстового звіту через StringBuilder");
+                Console.WriteLine("0 — Вихід");
+                Console.Write("Ваш вибір: ");
+
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        NormalizePartNameDemo();
+                        Pause();
+                        break;
+
+                    case "2":
+                        AnalyzeArticleCode();
+                        Pause();
+                        break;
+
+                    case "3":
+                        ParseInvoiceLine();
+                        Pause();
+                        break;
+
+                    case "4":
+                        ShowUnicodeTable();
+                        Pause();
+                        break;
+
+                    case "5":
+                        BuildReportWithStringBuilder();
+                        Pause();
+                        break;
+
+                    case "0":
+                        running = false;
+                        break;
+
+                    default:
+                        Console.WriteLine("Немає такого пункту меню.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void Pause()
+        {
+            Console.Write("\nНатисніть будь-яку клавішу...");
+            Console.ReadKey();
+        }
+
+        // 1. Очищення зайвих пробілів і приведення до єдиного формату
+        static void NormalizePartNameDemo()
+        {
+            Console.Write("Введіть брудну назву (напр. '   фільтр   МАСЛЯНИЙ  bosch  '): ");
+            string raw = Console.ReadLine() ?? "";
+
+            string[] words = raw.Split(new char[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < words.Length; i++)
+            {
+                string lower = words[i].ToLower();
+                words[i] = char.ToUpper(lower[0]) + lower.Substring(1);
+            }
+
+            string clean = string.Join(" ", words);
+            Console.WriteLine($"Нормалізована назва: \"{clean}\"");
+        }
+
+        // 2. Перевірка формату артикулу (напр. AA-1234) через методи char
+        static void AnalyzeArticleCode()
+        {
+            Console.Write("Введіть артикул запчастини (формат XX-0000, напр. BR-4501): ");
+            string code = (Console.ReadLine() ?? "").Trim().ToUpper();
+
+            int letters = 0, digits = 0, hyphens = 0, others = 0;
+            for (int i = 0; i < code.Length; i++)
+            {
+                char ch = code[i];
+                if (char.IsLetter(ch)) letters++;
+                else if (char.IsDigit(ch)) digits++;
+                else if (ch == '-') hyphens++;
+                else others++;
+            }
+
+            bool isValid = code.Length == 7 &&
+                           char.IsLetter(code[0]) && char.IsLetter(code[1]) &&
+                           code[2] == '-' &&
+                           char.IsDigit(code[3]) && char.IsDigit(code[4]) &&
+                           char.IsDigit(code[5]) && char.IsDigit(code[6]);
+
+            Console.WriteLine($"Довжина: {code.Length} | Літер: {letters} | Цифр: {digits} | Дефісів: {hyphens} | Інших: {others}");
+            Console.WriteLine(isValid
+                ? "Статус: Артикул відповідає стандарту складу (XX-0000)."
+                : "Статус: Помилка формату! Очікується 2 літери, дефіс і 4 цифри.");
+        }
+
+        // 3. Парсинг рядка виду "Назва;Категорія;Ціна;Кількість"
+        static void ParseInvoiceLine()
+        {
+            string sample = "Колодки гальмівні;Гальма;850,50;4";
+            Console.WriteLine($"Приклад рядка накладної: {sample}");
+            Console.Write("Введіть свій рядок у такому ж форматі (або Enter для прикладу): ");
+            string input = Console.ReadLine();
+            if (string.IsNullOrWhiteSpace(input))
+                input = sample;
+
+            string[] parts = input.Split(';');
+            if (parts.Length != 4)
+            {
+                Console.WriteLine("Помилка: рядок повинен містити рівно 4 поля, розділені ';'.");
+                return;
+            }
+
+            string name = parts[0].Trim();
+            string category = parts[1].Trim();
+            if (!double.TryParse(parts[2].Trim(), out double price) ||
+                !int.TryParse(parts[3].Trim(), out int qty))
+            {
+                Console.WriteLine("Помилка: не вдалося розпізнати ціну або кількість.");
+                return;
+            }
+
+            Console.WriteLine($"\nРозпізнано запис:");
+            Console.WriteLine($"  Деталь:    {name}");
+            Console.WriteLine($"  Категорія: {category}");
+            Console.WriteLine($"  Вартість:  {price:F2} грн × {qty} шт. = {price * qty:F2} грн");
+        }
+
+        // 4. Таблиця кодів символів Unicode
+        static void ShowUnicodeTable()
+        {
+            Console.Write("Введіть слово або код (до 15 символів): ");
+            string text = Console.ReadLine() ?? "Склад-01";
+
+            Console.WriteLine($"{"Символ",-10} | {"Код (Dec)",-12} | {"Код (Hex)",-12} | {"Тип",-15}");
+            Console.WriteLine(new string('-', 56));
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                string kind = char.IsDigit(c) ? "Цифра" :
+                              char.IsLetter(c) ? "Літера" :
+                              char.IsWhiteSpace(c) ? "Пробіл" : "Знак";
+                Console.WriteLine($"{c,-10} | {(int)c,-12} | U+{(int)c:X4}       | {kind,-15}");
+            }
+        }
+
+        // 5. Формування великого тексту за допомогою StringBuilder
+        static void BuildReportWithStringBuilder()
+        {
+            string[] items = { "Масляний фільтр", "Свічка запалювання", "Ремінь ГРМ", "Амортизатор" };
+            double[] prices = { 320.0, 195.5, 1450.0, 2100.0 };
+
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("=== ЕКСПРЕС-ПРАЙС СКЛАДУ ЗАПЧАСТИН ===");
+            sb.AppendLine($"Дата формування: {DateTime.Now:dd.MM.yyyy HH:mm}");
+            sb.AppendLine(new string('-', 42));
+
+            double sum = 0;
+            for (int i = 0; i < items.Length; i++)
+            {
+                sb.AppendLine($"{i + 1}. {items[i],-24} — {prices[i],8:F2} грн");
+                sum += prices[i];
+            }
+
+            sb.AppendLine(new string('-', 42));
+            sb.AppendLine($"Загальна сума позицій: {sum:F2} грн");
+
+            Console.WriteLine(sb.ToString());
+        }
+    }
+}
