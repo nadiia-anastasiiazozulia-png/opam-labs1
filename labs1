@@ -1,0 +1,33 @@
+﻿using System;
+using System.Text;
+
+namespace Lab01
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+
+            // Верхня межа таблиці з трьома командами dotnet
+            Console.WriteLine("┌──────────────────┬──────────────────────────────────────────┐");
+            Console.Write("│ ");
+            Console.Write("Команда          │ Призначення                             ");
+            Console.WriteLine("│");
+            Console.WriteLine("├──────────────────┼──────────────────────────────────────────┤");
+
+            // Три робочі рядки пам'ятки
+            Console.WriteLine("│ dotnet new       │ створює новий консольний проєкт          │");
+            Console.WriteLine("│ dotnet build     │ компілює проєкт, не запускаючи його      │");
+            Console.WriteLine("│ dotnet run       │ збирає (якщо треба) і запускає програму  │");
+
+            // Нижня межа рамки
+            Console.WriteLine("└──────────────────┴──────────────────────────────────────────┘");
+
+            Console.WriteLine("Група:\tКН-23");
+            Console.WriteLine("Девіз: \"Спочатку працює, потім красиво\"");
+            Console.Write("Оновлено: ");
+            Console.WriteLine("18 грудня 2026 р.");
+        }
+    }
+}
