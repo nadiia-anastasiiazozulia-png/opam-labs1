@@ -1,0 +1,265 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+
+namespace SparePartsWarehouse
+{
+    struct SparePart
+    {
+        public int Id;
+        public string Name;
+        public string Category;
+        public double Price;
+        public int Quantity;
+    }
+
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
+
+            const int Capacity = 100;
+            SparePart[] parts = new SparePart[Capacity];
+            int count = 0;
+
+            string dbFile = "warehouse_data.txt";
+            string csvFile = "warehouse_export.csv";
+
+            // Автозавантаження при старті, якщо файл існує
+            if (File.Exists(dbFile))
+            {
+                LoadFromFile(dbFile, parts, ref count, Capacity);
+            }
+            else
+            {
+                SeedDemoData(parts, ref count);
+            }
+
+            bool running = true;
+            while (running)
+            {
+                Console.Clear();
+                Console.WriteLine("=== Склад запчастин: Робота з файлами (Лабораторна №15) ===");
+                Console.WriteLine($"Файл бази: {dbFile} | Записів у пам'яті: {count}");
+                Console.WriteLine("1 — Показати всі записи");
+                Console.WriteLine("2 — Додати запис");
+                Console.WriteLine("3 — Зберегти базу у файл (.txt)");
+                Console.WriteLine("4 — Завантажити базу з файлу (.txt)");
+                Console.WriteLine("5 — Експортувати таблицю у CSV (.csv)");
+                Console.WriteLine("6 — Імпортувати записи з CSV (.csv)");
+                Console.WriteLine("0 — Вихід");
+                Console.Write("Ваш вибір: ");
+
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        PrintAll(parts, count);
+                        Pause();
+                        break;
+
+                    case "2":
+                        AddPart(parts, ref count, Capacity);
+                        Pause();
+                        break;
+
+                    case "3":
+                        SaveToFile(dbFile, parts, count, false);
+                        Pause();
+                        break;
+
+                    case "4":
+                        LoadFromFile(dbFile, parts, ref count, Capacity);
+                        Pause();
+                        break;
+
+                    case "5":
+                        SaveToFile(csvFile, parts, count, true);
+                        Pause();
+                        break;
+
+                    case "6":
+                        LoadFromFile(csvFile, parts, ref count, Capacity);
+                        Pause();
+                        break;
+
+                    case "0":
+                        running = false;
+                        break;
+
+                    default:
+                        Console.WriteLine("Немає такого пункту меню.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void Pause()
+        {
+            Console.Write("\nНатисніть будь-яку клавішу...");
+            Console.ReadKey();
+        }
+
+        static void SeedDemoData(SparePart[] parts, ref int count)
+        {
+            parts[count++] = new SparePart { Id = 101, Name = "Фільтр масляний", Category = "Двигун", Price = 320.00, Quantity = 15 };
+            parts[count++] = new SparePart { Id = 102, Name = "Колодки гальмівні", Category = "Гальма", Price = 890.50, Quantity = 8 };
+            parts[count++] = new SparePart { Id = 103, Name = "Ремінь генератора", Category = "Двигун", Price = 450.00, Quantity = 12 };
+        }
+
+        static void SaveToFile(string path, SparePart[] parts, int count, bool includeHeader)
+        {
+            try
+            {
+                using (StreamWriter writer = new StreamWriter(path, false, Encoding.UTF8))
+                {
+                    if (includeHeader)
+                    {
+                        writer.WriteLine("Id;Name;Category;Price;Quantity");
+                    }
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        string priceStr = parts[i].Price.ToString("F2", CultureInfo.InvariantCulture);
+                        writer.WriteLine($"{parts[i].Id};{parts[i].Name};{parts[i].Category};{priceStr};{parts[i].Quantity}");
+                    }
+                }
+                Console.WriteLine($"Успішно збережено {count} записів у файл: {Path.GetFullPath(path)}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Помилка запису у файл: {ex.Message}");
+            }
+        }
+
+        static void LoadFromFile(string path, SparePart[] parts, ref int count, int capacity)
+        {
+            if (!File.Exists(path))
+            {
+                Console.WriteLine($"Файл '{path}' не знайдено.");
+                return;
+            }
+
+            try
+            {
+                string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+                int loaded = 0;
+                int skipped = 0;
+                count = 0;
+
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i].Trim();
+                    if (line.Length == 0 || line.StartsWith("Id;"))
+                        continue;
+
+                    string[] cols = line.Split(';');
+                    if (cols.Length != 5)
+                    {
+                        skipped++;
+                        continue;
+                    }
+
+                    if (!int.TryParse(cols[0], out int id) ||
+                        !double.TryParse(cols[3].Replace(',', '.'), NumberStyles.Any, CultureInfo.InvariantCulture, out double price) ||
+                        !int.TryParse(cols[4], out int qty))
+                    {
+                        skipped++;
+                        continue;
+                    }
+
+                    if (count >= capacity) break;
+
+                    parts[count++] = new SparePart
+                    {
+                        Id = id,
+                        Name = cols[1].Trim(),
+                        Category = cols[2].Trim(),
+                        Price = price,
+                        Quantity = qty
+                    };
+                    loaded++;
+                }
+
+                Console.WriteLine($"Завантажено записів: {loaded}. Пропущено пошкоджених рядків: {skipped}.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Помилка читання файлу: {ex.Message}");
+            }
+        }
+
+        static void PrintAll(SparePart[] parts, int count)
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Список порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"Код",-6} | {"Назва",-24} | {"Категорія",-14} | {"Ціна, грн",-12} | {"К-сть",-6}");
+            Console.WriteLine(new string('-', 72));
+
+            for (int i = 0; i < count; i++)
+            {
+                Console.WriteLine($"{parts[i].Id,-6} | {parts[i].Name,-24} | {parts[i].Category,-14} | {parts[i].Price,12:F2} | {parts[i].Quantity,6}");
+            }
+        }
+
+        static void AddPart(SparePart[] parts, ref int count, int capacity)
+        {
+            if (count >= capacity)
+            {
+                Console.WriteLine("Склад заповнений.");
+                return;
+            }
+
+            SparePart item = new SparePart();
+            item.Id = ReadInt("Введіть код (1..99999): ", 1, 99999);
+            item.Name = ReadNonEmptyString("Введіть назву (без символу ';'): ").Replace(";", ",");
+            item.Category = ReadNonEmptyString("Введіть категорію: ").Replace(";", ",");
+            item.Price = ReadDouble("Введіть ціну (1..500000): ", 1, 500000);
+            item.Quantity = ReadInt("Введіть кількість (0..10000): ", 0, 10000);
+
+            parts[count++] = item;
+            Console.WriteLine("Запис додано у пам'ять (не забудьте зберегти у файл).");
+        }
+
+        static string ReadNonEmptyString(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string s = (Console.ReadLine() ?? "").Trim();
+                if (s.Length > 0) return s;
+                Console.WriteLine("Помилка: рядок не може бути порожнім.");
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (int.TryParse(Console.ReadLine(), out int v) && v >= min && v <= max) return v;
+                Console.WriteLine($"Помилка: введіть ціле число від {min} до {max}.");
+            }
+        }
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (double.TryParse(Console.ReadLine(), out double v) && v >= min && v <= max) return v;
+                Console.WriteLine($"Помилка: введіть число від {min} до {max}.");
+            }
+        }
+    }
+}
