@@ -1,0 +1,219 @@
+using System;
+using System.Text;
+
+namespace SparePartsWarehouse
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+
+            string[] warehouses = { "Склад №1 (Центр)", "Склад №2 (Північ)", "Склад №3 (Південь)" };
+            string[] categories = { "Двигун", "Гальма", "Підвіска", "Електрика" };
+
+            int rows = warehouses.Length;
+            int cols = categories.Length;
+
+            // Матриця кількості запчастин: рядки = склади, стовпці = категорії
+            int[,] stockMatrix = {
+                { 120, 85,  60,  150 },
+                { 95,  140, 110, 75  },
+                { 45,  65,  90,  200 }
+            };
+
+            bool running = true;
+            while (running)
+            {
+                Console.Clear();
+                Console.WriteLine("=== Склад запчастин: Матриця залишків (Лабораторна №12) ===");
+                Console.WriteLine("1 — Показати таблицю залишків по складах і категоріях");
+                Console.WriteLine("2 — Змінити кількість у комірці таблиці");
+                Console.WriteLine("3 — Підсумки по складах (рядках) та категоріях (стовпцях)");
+                Console.WriteLine("4 — Знайти найбільший та найменший залишок у таблиці");
+                Console.WriteLine("5 — Показати транспоновану таблицю (Категорії × Склади)");
+                Console.WriteLine("0 — Вихід");
+                Console.Write("Ваш вибір: ");
+
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        PrintMatrix(stockMatrix, warehouses, categories);
+                        Pause();
+                        break;
+
+                    case "2":
+                        PrintMatrix(stockMatrix, warehouses, categories);
+                        UpdateCell(stockMatrix, warehouses, categories);
+                        Pause();
+                        break;
+
+                    case "3":
+                        PrintMatrixWithTotals(stockMatrix, warehouses, categories);
+                        Pause();
+                        break;
+
+                    case "4":
+                        FindMinMaxInMatrix(stockMatrix, warehouses, categories);
+                        Pause();
+                        break;
+
+                    case "5":
+                        int[,] transposed = TransposeMatrix(stockMatrix);
+                        PrintMatrix(transposed, categories, warehouses);
+                        Pause();
+                        break;
+
+                    case "0":
+                        running = false;
+                        break;
+
+                    default:
+                        Console.WriteLine("Немає такого пункту меню.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void Pause()
+        {
+            Console.Write("\nНатисніть будь-яку клавішу...");
+            Console.ReadKey();
+        }
+
+        static void PrintMatrix(int[,] matrix, string[] rowHeaders, string[] colHeaders)
+        {
+            int rows = matrix.GetLength(0);
+            int cols = matrix.GetLength(1);
+
+            Console.Write($"{"Склад / Категорія",-22} |");
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($" {colHeaders[j],-14} |");
+            }
+            Console.WriteLine();
+            Console.WriteLine(new string('-', 24 + cols * 17));
+
+            for (int i = 0; i < rows; i++)
+            {
+                Console.Write($"{rowHeaders[i],-22} |");
+                for (int j = 0; j < cols; j++)
+                {
+                    Console.Write($" {matrix[i, j],14} |");
+                }
+                Console.WriteLine();
+            }
+        }
+
+        static void UpdateCell(int[,] matrix, string[] warehouses, string[] categories)
+        {
+            int r = ReadInt($"\nОберіть номер складу (1..{warehouses.Length}): ", 1, warehouses.Length) - 1;
+            int c = ReadInt($"Оберіть номер категорії (1..{categories.Length}): ", 1, categories.Length) - 1;
+            int newValue = ReadInt("Введіть нову кількість деталей (0..10000): ", 0, 10000);
+
+            matrix[r, c] = newValue;
+            Console.WriteLine($"Оновлено: [{warehouses[r]} / {categories[c]}] = {newValue} шт.");
+        }
+
+        static void PrintMatrixWithTotals(int[,] matrix, string[] warehouses, string[] categories)
+        {
+            int rows = matrix.GetLength(0);
+            int cols = matrix.GetLength(1);
+            int[] colTotals = new int[cols];
+            int grandTotal = 0;
+
+            Console.Write($"{"Склад / Категорія",-22} |");
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($" {categories[j],-12} |");
+            }
+            Console.WriteLine($" {"РАЗОМ",-10} |");
+            Console.WriteLine(new string('-', 37 + cols * 15));
+
+            for (int i = 0; i < rows; i++)
+            {
+                int rowSum = 0;
+                Console.Write($"{warehouses[i],-22} |");
+                for (int j = 0; j < cols; j++)
+                {
+                    int val = matrix[i, j];
+                    rowSum += val;
+                    colTotals[j] += val;
+                    grandTotal += val;
+                    Console.Write($" {val,12} |");
+                }
+                Console.WriteLine($" {rowSum,10} |");
+            }
+
+            Console.WriteLine(new string('-', 37 + cols * 15));
+            Console.Write($"{"РАЗОМ ПО КАТЕГОРІЇ",-22} |");
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($" {colTotals[j],12} |");
+            }
+            Console.WriteLine($" {grandTotal,10} |");
+        }
+
+        static void FindMinMaxInMatrix(int[,] matrix, string[] warehouses, string[] categories)
+        {
+            int rows = matrix.GetLength(0);
+            int cols = matrix.GetLength(1);
+
+            int minVal = matrix[0, 0], minR = 0, minC = 0;
+            int maxVal = matrix[0, 0], maxR = 0, maxC = 0;
+
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    if (matrix[i, j] < minVal)
+                    {
+                        minVal = matrix[i, j];
+                        minR = i;
+                        minC = j;
+                    }
+                    if (matrix[i, j] > maxVal)
+                    {
+                        maxVal = matrix[i, j];
+                        maxR = i;
+                        maxC = j;
+                    }
+                }
+            }
+
+            Console.WriteLine($"Мінімальний залишок: {minVal} шт. ({warehouses[minR]}, категорія «{categories[minC]}»)");
+            Console.WriteLine($"Максимальний залишок: {maxVal} шт. ({warehouses[maxR]}, категорія «{categories[maxC]}»)");
+        }
+
+        static int[,] TransposeMatrix(int[,] matrix)
+        {
+            int rows = matrix.GetLength(0);
+            int cols = matrix.GetLength(1);
+            int[,] result = new int[cols, rows];
+
+            for (int i = 0; i < rows; i++)
+            {
+                for (int j = 0; j < cols; j++)
+                {
+                    result[j, i] = matrix[i, j];
+                }
+            }
+            return result;
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (int.TryParse(Console.ReadLine(), out int val) && val >= min && val <= max)
+                    return val;
+                Console.WriteLine($"Помилка: введіть ціле число від {min} до {max}.");
+            }
+        }
+    }
+}
