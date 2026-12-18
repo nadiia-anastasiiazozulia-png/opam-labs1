@@ -1,0 +1,348 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+
+namespace SparePartsWarehouse
+{
+    struct UserAccount
+    {
+        public string Login;
+        public string Password;
+        public bool IsAdmin;
+    }
+
+    struct SparePart
+    {
+        public int Id;
+        public string Name;
+        public string Category;
+        public double Price;
+        public int Quantity;
+    }
+
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
+
+            const int MaxUsers = 50;
+            const int MaxParts = 200;
+
+            UserAccount[] users = new UserAccount[MaxUsers];
+            int userCount = 0;
+
+            SparePart[] parts = new SparePart[MaxParts];
+            int partCount = 0;
+
+            string[] categories = { "Двигун", "Гальма", "Підвіска", "Електрика", "Кузов" };
+
+            string usersFile = "users.txt";
+            string partsFile = "parts.txt";
+            string csvFile = "parts_report.csv";
+
+            Console.WriteLine($"Файли даних: {AppDomain.CurrentDomain.BaseDirectory}");
+            LoadUsers(usersFile, users, ref userCount);
+            LoadParts(partsFile, parts, ref partCount, MaxParts);
+
+            while (true)
+            {
+                int currentUserIdx = AuthenticateMenu(users, ref userCount, MaxUsers, usersFile);
+                if (currentUserIdx == -1)
+                {
+                    Console.WriteLine("Роботу програми завершено.");
+                    break;
+                }
+
+                RunMainMenu(
+                    users, userCount, currentUserIdx, usersFile,
+                    parts, ref partCount, MaxParts, partsFile, csvFile,
+                    categories
+                );
+            }
+        }
+
+        // --- БЛОК АВТОРИЗАЦІЇ ---
+
+        static int AuthenticateMenu(UserAccount[] users, ref int userCount, int maxUsers, string usersFile)
+        {
+            while (true)
+            {
+                Console.WriteLine("\n1 — увійти");
+                Console.WriteLine("2 — зареєструватися");
+                Console.WriteLine("0 — вихід");
+                Console.Write("Ваш вибір: ");
+                string choice = Console.ReadLine();
+
+                if (choice == "0") return -1;
+
+                if (choice == "1")
+                {
+                    Console.Write("Логін: ");
+                    string login = (Console.ReadLine() ?? "").Trim();
+                    Console.Write("Пароль: ");
+                    string pass = (Console.ReadLine() ?? "").Trim();
+
+                    for (int i = 0; i < userCount; i++)
+                    {
+                        if (users[i].Login.Equals(login, StringComparison.OrdinalIgnoreCase) && users[i].Password == pass)
+                        {
+                            string role = users[i].IsAdmin ? "Адміністратор системи" : "Користувач складу";
+                            Console.WriteLine($"Вітаємо, {role}!");
+                            return i;
+                        }
+                    }
+                    Console.WriteLine("Помилка: невірний логін або пароль.");
+                }
+                else if (choice == "2")
+                {
+                    if (userCount >= maxUsers)
+                    {
+                        Console.WriteLine("Досягнуто ліміт користувачів.");
+                        continue;
+                    }
+
+                    Console.Write("Новий логін: ");
+                    string login = (Console.ReadLine() ?? "").Trim();
+                    if (login.Length < 3 || login.Contains(";"))
+                    {
+                        Console.WriteLine("Логін має містити від 3 символів без ';'.");
+                        continue;
+                    }
+
+                    bool exists = false;
+                    for (int i = 0; i < userCount; i++)
+                    {
+                        if (users[i].Login.Equals(login, StringComparison.OrdinalIgnoreCase))
+                        {
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (exists)
+                    {
+                        Console.WriteLine("Такий логін вже зайнятий.");
+                        continue;
+                    }
+
+                    Console.Write("Новий пароль (мін. 4 символи): ");
+                    string pass = (Console.ReadLine() ?? "").Trim();
+                    if (pass.Length < 4 || pass.Contains(";"))
+                    {
+                        Console.WriteLine("Пароль занадто короткий або містить ';'.");
+                        continue;
+                    }
+
+                    users[userCount++] = new UserAccount { Login = login, Password = pass, IsAdmin = false };
+                    SaveUsers(usersFile, users, userCount);
+                    Console.WriteLine("Реєстрація успішна! Тепер увійдіть у систему.");
+                }
+                else
+                {
+                    Console.WriteLine("Невірний пункт меню.");
+                }
+            }
+        }
+
+        // --- ГОЛОВНЕ МЕНЮ ПРОЄКТУ ---
+
+        static void RunMainMenu(
+            UserAccount[] users, int userCount, int userIdx, string usersFile,
+            SparePart[] parts, ref int partCount, int maxParts, string partsFile, string csvFile,
+            string[] categories)
+        {
+            bool isAdmin = users[userIdx].IsAdmin;
+            string roleText = isAdmin ? "адміністратор" : "користувач";
+
+            bool loggedIn = true;
+            while (loggedIn)
+            {
+                Console.WriteLine("\n--- Склад запчастин (Фінальний проєкт, ЛР №16) ---");
+                Console.WriteLine($"Користувач: {users[userIdx].Login} ({roleText})");
+                Console.WriteLine("1 — показати всі записи");
+                Console.WriteLine("2 — додати запис" + (isAdmin ? "" : " [тільки адмін]"));
+                Console.WriteLine("3 — знайти за умовою");
+                Console.WriteLine("4 — змінити запис" + (isAdmin ? "" : " [тільки адмін]"));
+                Console.WriteLine("5 — видалити запис" + (isAdmin ? "" : " [тільки адмін]"));
+                Console.WriteLine("6 — сортувати за ціною (бульбашкою)");
+                Console.WriteLine("7 — зберегти у файл");
+                Console.WriteLine("8 — завантажити з файлу");
+                Console.WriteLine("9 — експорт / імпорт CSV");
+                Console.WriteLine("S — заповнити демо-даними" + (isAdmin ? "" : " [тільки адмін]"));
+                Console.WriteLine("C — довідник категорій");
+                Console.WriteLine("P — змінити пароль");
+                Console.WriteLine("I — підсумки складу");
+                Console.WriteLine("A — довідка про програму");
+                Console.WriteLine("0 — вийти з облікового запису");
+                Console.Write("Ваш вибір: ");
+
+                string choice = (Console.ReadLine() ?? "").Trim().ToUpper();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1":
+                        PrintAllParts(parts, partCount);
+                        Pause();
+                        break;
+
+                    case "2":
+                        if (!RequireAdmin(isAdmin)) break;
+                        AddPart(parts, ref partCount, maxParts, categories);
+                        Pause();
+                        break;
+
+                    case "3":
+                        SearchParts(parts, partCount);
+                        Pause();
+                        break;
+
+                    case "4":
+                        if (!RequireAdmin(isAdmin)) break;
+                        EditPart(parts, partCount);
+                        Pause();
+                        break;
+
+                    case "5":
+                        if (!RequireAdmin(isAdmin)) break;
+                        DeletePart(parts, ref partCount);
+                        Pause();
+                        break;
+
+                    case "6":
+                        SortPartsByPrice(parts, partCount);
+                        PrintAllParts(parts, partCount);
+                        Pause();
+                        break;
+
+                    case "7":
+                        SaveParts(partsFile, parts, partCount, false);
+                        Pause();
+                        break;
+
+                    case "8":
+                        LoadParts(partsFile, parts, ref partCount, maxParts);
+                        Pause();
+                        break;
+
+                    case "9":
+                        CsvSubmenu(csvFile, parts, ref partCount, maxParts);
+                        Pause();
+                        break;
+
+                    case "S":
+                        if (!RequireAdmin(isAdmin)) break;
+                        SeedDemoParts(parts, ref partCount, maxParts);
+                        Pause();
+                        break;
+
+                    case "C":
+                        ShowCategories(categories);
+                        Pause();
+                        break;
+
+                    case "P":
+                        ChangePassword(users, userCount, userIdx, usersFile);
+                        Pause();
+                        break;
+
+                    case "I":
+                        ShowSummary(parts, partCount);
+                        Pause();
+                        break;
+
+                    case "A":
+                        Console.WriteLine("Програма «Склад запчастин» (SparePartsWarehouse).");
+                        Console.WriteLine("Реалізовано: авторизацію, ролі доступу, структури, сортування та збереження у TXT/CSV.");
+                        Pause();
+                        break;
+
+                    case "0":
+                        SaveParts(partsFile, parts, partCount, false);
+       parts[count++] = new SparePart
+                        {
+                            Id = id,
+                            Name = cols[1],
+                            Category = cols[2],
+                            Price = price,
+                            Quantity = qty
+                        };
+                    }
+                }
+                Console.WriteLine($"Завантажено {count} записів із {path}.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Помилка читання: {ex.Message}");
+            }
+        }
+
+        static void LoadUsers(string path, UserAccount[] users, ref int count)
+        {
+            count = 0;
+            if (File.Exists(path))
+            {
+                string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string[] cols = lines[i].Split(';');
+                    if (cols.Length == 3 && bool.TryParse(cols[2], out bool isAdmin))
+                    {
+                        users[count++] = new UserAccount { Login = cols[0], Password = cols[1], IsAdmin = isAdmin };
+                    }
+                }
+            }
+
+            if (count == 0)
+            {
+                users[count++] = new UserAccount { Login = "admin", Password = "admin", IsAdmin = true };
+                SaveUsers(path, users, count);
+                Console.WriteLine("Створено першого адміністратора: логін admin, пароль admin.");
+            }
+        }
+
+        static void SaveUsers(string path, UserAccount[] users, int count)
+        {
+            using (StreamWriter sw = new StreamWriter(path, false, Encoding.UTF8))
+            {
+                for (int i = 0; i < count; i++)
+                    sw.WriteLine($"{users[i].Login};{users[i].Password};{users[i].IsAdmin}");
+            }
+        }
+
+        // --- ВАЛІДАЦІЯ ---
+
+        static string ReadNonEmpty(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string s = (Console.ReadLine() ?? "").Trim();
+                if (s.Length > 0) return s;
+                Console.WriteLine("Поле не може бути порожнім.");
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (int.TryParse(Console.ReadLine(), out int v) && v >= min && v <= max) return v;
+                Console.WriteLine($"Введіть ціле число від {min} до {max}.");
+            }
+        }
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                if (double.TryParse(Console.ReadLine(), out double v) && v >= min && v <= max) return v;
+                Console.WriteLine($"Введіть число від {min} до {max}.");
+            }
+        }
+    }
+}
