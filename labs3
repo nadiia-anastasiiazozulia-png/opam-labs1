@@ -1,0 +1,57 @@
+﻿using System;
+using System.Globalization;
+using System.Text;
+
+namespace Lab03
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            CultureInfo.CurrentCulture = new CultureInfo("uk-UA");
+
+            const double MinLength = 0.1;
+
+            Console.Write("Довжина стіни, м: ");
+            bool okL = double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double length);
+            Console.Write("Висота стіни, м: ");
+            bool okH = double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double height);
+            Console.Write("Кількість шарів: ");
+            bool okLayers = int.TryParse(Console.ReadLine(), out int layers);
+            Console.Write("Витрата фарби, л/м²: ");
+            bool okCons = double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double consumption);
+            Console.Write("Об'єм банки, л: ");
+            bool okVol = double.TryParse(Console.ReadLine(), NumberStyles.Float, CultureInfo.CurrentCulture, out double canVolume);
+            Console.Write("Ціна банки, грн: ");
+            bool okPrice = decimal.TryParse(Console.ReadLine(), NumberStyles.Number, CultureInfo.CurrentCulture, out decimal canPrice);
+
+            Console.WriteLine($"Розпізнано: довжина={okL}, висота={okH}, шари={okLayers}, витрата={okCons}, об'єм={okVol}, ціна={okPrice}");
+
+            double area = length * height;
+            double paintNeeded = area * layers * consumption;
+            int cans = (int)Math.Ceiling(paintNeeded / canVolume);
+            if (cans < 1 && paintNeeded > 0)
+            {
+                cans = 1;
+            }
+            decimal cost = cans * canPrice;
+            double leftover = cans * canVolume - paintNeeded;
+            leftover += 0;
+            double diagonal = Math.Sqrt(Math.Pow(length, 2) + Math.Pow(height, 2));
+            double roundedUp = Math.Round(paintNeeded, MidpointRounding.AwayFromZero);
+
+            Console.WriteLine();
+            Console.WriteLine($"{"Показник",-28} {"Значення",14} {"Од.",6}");
+            Console.WriteLine(new string('-', 50));
+            Console.WriteLine($"{"Площа поверхні",-28} {area,14:F2} {"м²",6}");
+            Console.WriteLine($"{"Загальна витрата фарби",-28} {paintNeeded,14:F2} {"л",6}");
+            Console.WriteLine($"{"Кількість банок",-28} {cans,14:N0} {"шт",6}");
+            Console.WriteLine($"{"Вартість",-28} {cost,14:C} {"",6}");
+            Console.WriteLine($"{"Залишок фарби",-28} {leftover,14:F2} {"л",6}");
+            Console.WriteLine($"{"Діагональ стіни",-28} {diagonal,14:F2} {"м",6}");
+            Console.WriteLine($"{"Витрата, округлена",-28} {roundedUp,14:F2} {"л",6}");
+            Console.WriteLine($"Мінімальна довжина в розрахунку: {MinLength:F1} м");
+        }
+    }
+}
