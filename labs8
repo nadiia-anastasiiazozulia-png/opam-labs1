@@ -1,0 +1,186 @@
+using System;
+using System.Text;
+
+namespace SparePartsWarehouse
+{
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            bool running = true;
+
+            while (running)
+            {
+                ShowMenu();
+                string choice = Console.ReadLine();
+                Console.WriteLine();
+
+                switch (choice)
+                {
+                    case "1": ShowAbout(); Pause(); break;
+                    case "2": CalculateSinglePartCost(); Pause(); break;
+                    case "3": RunCostTabulation(); Pause(); break;
+                    case "4": RunMarkupTabulation(); Pause(); break;
+                    case "0": running = false; break;
+                    default:
+                        Console.WriteLine("Немає такого пункту меню.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        // --- Методи інтерфейсу ---
+
+        static void ShowMenu()
+        {
+            Console.Clear();
+            Console.WriteLine("=== Склад запчастин (Лабораторна №8) ===");
+            Console.WriteLine("1 — Про програму та сутність");
+            Console.WriteLine("2 — Розрахунок вартості партії запчастин");
+            Console.WriteLine("3 — Табулювання вартості від кількості");
+            Console.WriteLine("4 — Табулювання націнки від закупівельної ціни");
+            Console.WriteLine("0 — Вихід");
+            Console.Write("Ваш вибір: ");
+        }
+
+        static void Pause()
+        {
+            Console.WriteLine();
+            Console.Write("Натисніть будь-яку клавішу для продовження...");
+            Console.ReadKey();
+        }
+
+        static void ShowAbout()
+        {
+            Console.WriteLine("=== Про програму ===");
+            Console.WriteLine("Тема: Облік складу автозапчастин (SparePartsWarehouse)");
+            Console.WriteLine("Сутність: Запчастина (Part)");
+            Console.WriteLine("Основні поля та типи:");
+            Console.WriteLine("  - Id (int) — код запчастини");
+            Console.WriteLine("  - Name (string) — назва запчастини");
+            Console.WriteLine("  - Category (string) — категорія");
+            Console.WriteLine("  - Price (double) — ціна за одиницю, грн");
+            Console.WriteLine("  - Quantity (int) — кількість на складі, шт.");
+        }
+
+        // --- Методи обчислень (повертають значення, нічого не друкують) ---
+
+        static double CalculateBatchCost(double unitPrice, int quantity, double deliveryFee)
+        {
+            return unitPrice * quantity + deliveryFee;
+        }
+
+        static double CalculateRetailPrice(double basePrice, double markupPercent)
+        {
+            return basePrice * (1.0 + markupPercent / 100.0);
+        }
+
+        // --- Методи взаємодії та табулювання ---
+
+        static void CalculateSinglePartCost()
+        {
+            double price = ReadDouble("Введіть ціну однієї запчастини (1..100000 грн): ", 1, 100000);
+            int qty = ReadInt("Введіть кількість одиниць (1..10000 шт.): ", 1, 10000);
+            double delivery = ReadDouble("Введіть вартість доставки (0..50000 грн): ", 0, 50000);
+
+            double total = CalculateBatchCost(price, qty, delivery);
+            Console.WriteLine($"\nЗагальна вартість партії: {total:F2} грн");
+        }
+
+        static void RunCostTabulation()
+        {
+            double unitPrice = ReadDouble("Введіть ціну за 1 шт. (1..50000 грн): ", 1, 50000);
+            int startQty = ReadInt("Початкова кількість (1..500): ", 1, 500);
+            int endQty = ReadInt($"Кінцева кількість ({startQty}..1000): ", startQty, 1000);
+            int step = ReadInt("Крок зміни кількості (1..100): ", 1, 100);
+
+            ShowCostTable(unitPrice, startQty, endQty, step);
+        }
+
+        static void ShowCostTable(double unitPrice, int start, int end, int step)
+        {
+            Console.WriteLine("\n--- Таблиця вартості партії ---");
+            Console.WriteLine($"{"Кількість, шт.",-16} | {"Вартість, грн",-15}");
+            Console.WriteLine(new string('-', 34));
+
+            for (int q = start; q <= end; q += step)
+            {
+                double cost = CalculateBatchCost(unitPrice, q, 0);
+                Console.WriteLine($"{q,-16} | {cost,-15:F2}");
+            }
+        }
+
+        static void RunMarkupTabulation()
+        {
+            double markup = ReadDouble("Введіть відсоток націнки (0..200%): ", 0, 200);
+            double startPrice = ReadDouble("Початкова ціна (10..5000 грн): ", 10, 5000);
+            double endPrice = ReadDouble($"Кінцева ціна ({startPrice}..50000 грн): ", startPrice, 50000);
+            double step = ReadDouble("Крок ціни (1..5000 грн): ", 1, 5000);
+
+            ShowMarkupTable(markup, startPrice, endPrice, step);
+        }
+
+        static void ShowMarkupTable(double markupPercent, double start, double end, double step)
+        {
+            Console.WriteLine("\n--- Таблиця роздрібних цін ---");
+            Console.WriteLine($"{"Закупівля, грн",-16} | {"Роздріб, грн",-15}");
+            Console.WriteLine(new string('-', 34));
+
+            for (double p = start; p <= end + 0.0001; p += step)
+            {
+                double retail = CalculateRetailPrice(p, markupPercent);
+                Console.WriteLine($"{p,-16:F2} | {retail,-15:F2}");
+            }
+        }
+
+        // --- Валідація введення (Рівень Б) ---
+
+        static double ReadDouble(string prompt, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (!double.TryParse(input, out double value))
+                {
+                    Console.WriteLine("Помилка: введено не число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+
+        static int ReadInt(string prompt, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string input = Console.ReadLine();
+
+                if (!int.TryParse(input, out int value))
+                {
+                    Console.WriteLine("Помилка: введено не ціле число. Спробуйте ще раз.");
+                    continue;
+                }
+
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути в межах від {min} до {max}.");
+                    continue;
+                }
+
+                return value;
+            }
+        }
+    }
+}
